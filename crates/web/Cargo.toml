@@ -17,4 +17,5 @@ crate-type = ["cdylib"]
 procraft-engine = { workspace = true }
 procraft-gpu = { workspace = true }
 wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
 web-sys = { workspace = true }

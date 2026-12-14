@@ -57,7 +57,7 @@ impl Paint {
             Some(last) => {
                 let (dx, dy) = (x - last.x, y - last.y);
                 let distance = (dx * dx + dy * dy).sqrt();
-                let count = usize::try_from(lossy(distance / radius)).unwrap_or(usize::MAX).min(256);
+                let count = (distance / radius).clamp(0.0, 256.0) as usize;
                 for n in 1..=count {
                     let t = n as f32 * radius / distance.max(1e-6);
                     stamps.push(Stamp::round(Vec2::new(last.x + dx * t, last.y + dy * t), radius, pressure));
@@ -129,11 +129,6 @@ impl Paint {
         self.page.present(frame);
         Ok(())
     }
-}
-
-/// `value` as a whole number (a float too big for one is the largest).
-fn lossy(value: f32) -> f64 {
-    f64::from(value)
 }
 
 /// `r`, `g`, `b` (0..255, sRGB) in the linear RGB a stroke is laid in.
