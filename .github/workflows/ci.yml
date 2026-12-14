@@ -106,12 +106,12 @@ jobs:
           plugins::v2_tests::a_plugin_calls_the_app_s_own_methods_by_name
           plugins::v2_tests::a_plugin_is_told_strokes_starting_layers_chosen_and_deleted_the_selection_the_brush_and_the_view
 
-  # The code only Apple's systems build (the Mac's pen, Finder, video, PDF and fonts; the iPad app's
-  # layer and render thread), checked as the Mac and iPad builds are made: on a Mac, with Apple's
-  # compiler, as the plugins' compiler builds a C part of its own for the Mac. Never in a private
-  # copy, where a Mac's minutes cost ten times a Linux runner's.
+  # The code only Apple's systems build (the Mac's pen, Finder, video, PDF and fonts), checked as
+  # the Mac build is made: on a Mac, with Apple's compiler, as the plugins' compiler builds a C part
+  # of its own for the Mac. Never in a private copy, where a Mac's minutes cost ten times a Linux
+  # runner's.
   apple:
-    name: Clippy for macOS and iPadOS
+    name: Clippy for macOS
     if: ${{ !github.event.repository.private }}
     runs-on: macos-15
     steps:
@@ -119,11 +119,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_VERSION }}
-          targets: aarch64-apple-darwin, aarch64-apple-ios
+          targets: aarch64-apple-darwin
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --target aarch64-apple-darwin -p procraft-desktop -- -D warnings
-      - run: cargo clippy --target aarch64-apple-ios -p procraft-core --lib -- -D warnings
 
   android:
     name: Android (clippy, lint, unit tests, release APK)

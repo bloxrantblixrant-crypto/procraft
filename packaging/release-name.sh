@@ -4,7 +4,7 @@
 #
 #   version=     the version the builds carry and their files are named by (procraft-<version>-...):
 #                <version> for a release or a test build, <version>-nightly.<date>.<n> for a nightly
-#                (the Android version name, and what the desktop and iPad apps' About and logs show)
+#                (the Android version name, and what the apps' About and logs show)
 #   title=       the GitHub release's title: the tag for a release, "ProCraft <tag> (nightly)"
 #   prerelease=  true for a nightly (a pre-release, never the latest), else false
 #

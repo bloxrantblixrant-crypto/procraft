@@ -22,16 +22,12 @@
 #   procraft-<version>-macos-universal.dmg        Apple silicon and Intel Macs (packaging/macos):
 #                                                 signed with a Developer ID and notarized when
 #                                                 the APPLE_* secrets exist, else ad hoc
-#   procraft-<version>-ipados-unsigned.ipa        the iPad app (ios/), unsigned: sideloading tools
-#                                                 (AltStore, SideStore, Sideloadly) sign it with the
-#                                                 user's own Apple ID
 #   SHA256SUMS.txt                                each file's SHA-256
 #
-# The Mac and iPad files are built on the public repository alone (a private one pays for macOS
-# runners' minutes, ten times Linux's), and only once the repository's variables RELEASE_MAC and
-# RELEASE_IPAD are true. While they are new, their failing leaves their files out rather than
-# holding up the release; so do Windows on ARM's and Linux on ARM's (also built on the public
-# repository alone).
+# The Mac file is built on the public repository alone (a private one pays for macOS runners'
+# minutes, ten times Linux's), and only once the repository's variable RELEASE_MAC is true. While it
+# is new, its failing leaves its file out rather than holding up the release; so do Windows on ARM's
+# and Linux on ARM's (also built on the public repository alone).
 #
 # A nightly: push a tag v<version>-nightly.<YYYYMMDD>.<n>, the version in gradle.properties, the day
 # it is built and that day's build number, 1 for the first (`git tag v0.0.8-beta-nightly.20261205.1`
@@ -46,11 +42,8 @@
 # packaging/release-name.sh checks the tag (packaging/release-test.sh tests it and the notes).
 #
 # A manual run (Actions › Release › Run workflow) is a dry run, a test build: it builds them at the
-# version in gradle.properties (the iPad's whatever RELEASE_IPAD says) and keeps them as the run's
-# artifacts, and releases nothing. Nightlies replace these for testers, but it still works. It also
-# signs the iPad app with the team's certificate and profile when the IOS_* secrets exist
-# (procraft-<version>-ipados.ipa), for testers whose devices the profile lists; that one is never
-# released.
+# version in gradle.properties and keeps them as the run's artifacts, and releases nothing.
+# Nightlies replace these for testers, but it still works.
 name: Release
 
 on:
@@ -348,86 +341,6 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  # the iPad app: unsigned for sideloading tools; on manual runs also signed for testers
-  ipados:
-    needs: stock-quick-looks
-    name: iPadOS (IPA)
-    # released once the repository's variable RELEASE_IPAD is true; built on manual runs always
-    if: ${{ !github.event.repository.private && (github.event_name == 'workflow_dispatch' || vars.RELEASE_IPAD == 'true') }}
-    continue-on-error: true
-    runs-on: macos-15
-    env:
-      DIST: ${{ github.workspace }}/dist
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: stock-quick-looks
-          path: assets/brushes
-
-      - id: v
-        name: Resolve version
-        run: |
-          listed="$(sed -n 's/^procraft\.version=//p' android/gradle.properties | tr -d '\r')"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then v="${GITHUB_REF_NAME#v}"; else v="$listed"; fi
-          echo "version=$v" >>"$GITHUB_OUTPUT"
-
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ env.RUST_VERSION }}
-          targets: aarch64-apple-ios
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: release-ipados
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Build the IPA
-        env:
-          VERSION: ${{ steps.v.outputs.version }}
-          # the version the app shows (About, the log): a nightly's whole name
-          PROCRAFT_APP_VERSION: ${{ steps.v.outputs.version }}
-          # the Recent artwork widget comes along once the repository's variable IPAD_WIDGET is
-          # true (its signing set up: ios/widget.yml)
-          PROCRAFT_WIDGET: ${{ vars.IPAD_WIDGET == 'true' && 'YES' || 'NO' }}
-        run: bash ios/build-ipa.sh
-
-      - name: Sign the IPA for testers
-        # manual runs only, never released: it installs on the profile's devices alone. Without
-        # the secrets (forks, before they are set) nothing is signed; a failed signing leaves the
-        # unsigned .ipa as it is
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        continue-on-error: true
-        env:
-          VERSION: ${{ steps.v.outputs.version }}
-          SIGNED_DIST: ${{ github.workspace }}/signed
-          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
-          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
-          IOS_WIDGET_PROVISIONING_PROFILE: ${{ secrets.IOS_WIDGET_PROVISIONING_PROFILE }}
-        run: bash ios/sign-ipa.sh
-
-      - name: Files
-        run: ls -l dist signed 2>/dev/null >>"$GITHUB_STEP_SUMMARY" || true
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-ipados
-          path: dist/*
-          if-no-files-found: error
-
-      # kept apart from the release files, and briefly: it carries the team's certificate and the
-      # profile's device list
-      - uses: actions/upload-artifact@v4
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        with:
-          name: ipados-signed-for-testers
-          path: signed/*
-          if-no-files-found: ignore
-          retention-days: 3
-
   # Windows on ARM: cross-built on the x64 runner, which has Visual Studio's ARM64 build tools
   windows-arm64:
     needs: stock-quick-looks
@@ -545,9 +458,9 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: [apk, desktop, windows-arm64, linux-aarch64, macos, ipados]
-    # the Mac, iPad, Windows on ARM and Linux on ARM jobs may have been skipped (a private
-    # repository, their variables unset) or left out their files
+    needs: [apk, desktop, windows-arm64, linux-aarch64, macos]
+    # the Mac, Windows on ARM and Linux on ARM jobs may have been skipped (a private repository,
+    # their variables unset) or left out their files
     if: ${{ github.ref_type == 'tag' && !cancelled() && needs.apk.result == 'success' && needs.desktop.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:

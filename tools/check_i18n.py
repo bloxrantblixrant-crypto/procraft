@@ -46,8 +46,6 @@ CODE = {
     "pocket/android/app/src/main/": {".kt", ".xml"},
     "pocket/android/ui/src/main/": {".kt", ".xml"},
     "desktop/src/": {".rs"},
-    "ios/ProCraft/": {".swift"},
-    "ios/RecentWidget/": {".swift"},
     "crates/core/src/": {".rs"},
     "crates/engine/src/": {".rs"},
     "plugins/": {".rs"},
@@ -325,7 +323,6 @@ def main():
     if args.base and not args.catalog:
         changed = set(git("diff", "--name-only", "--diff-filter=ACMRT", "-z", args.base).split("\0")) | untracked
     app = set()
-    widget = set()
     plugins = {}
     failed = False
     untranslated = 0
@@ -347,8 +344,6 @@ def main():
                 message = displayed(value, file.suffix)
                 if path.startswith("plugins/"):
                     plugins.setdefault(path.split("/")[1], set()).add(message)
-                elif path.startswith("ios/RecentWidget/"):
-                    widget.add(message)
                 else:
                     app.add(message)
             elif start in existing:
@@ -385,17 +380,10 @@ def main():
     if args.catalog:
         resources = ROOT / "android/app/src/main/res/values/strings.xml"
         android = {item.attrib["name"]: "".join(item.itertext()) for item in ElementTree.parse(resources).findall("string")}
-        with (ROOT / "ios/Settings.bundle/Root.plist").open("rb") as file:
-            ios_settings = plistlib.load(file)["PreferenceSpecifiers"]
-        settings = {text for row in ios_settings for text in [row.get("Title"), row.get("FooterText"), *row.get("Titles", [])] if text}
         content = {
             "app": sorted(app),
             "plugins": {key: sorted(value) for key, value in sorted(plugins.items())},
             "android_resources": android,
-            "ipad_info": plist_messages(ROOT / "ios/project.yml"),
-            "ipad_settings": sorted(settings),
-            "ipad_widget_info": plist_messages(ROOT / "ios/widget.yml"),
-            "ipad_widget": sorted(widget),
         }
         print(json.dumps(content, ensure_ascii=False, indent=2))
     return int(failed)

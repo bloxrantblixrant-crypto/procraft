@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <sub>From <a href="https://github.com/bearcraft-studios/procraft/releases">Releases</a>: Android tablets take the <code>arm64.apk</code> (the <code>legacy-armeabi-v7a.apk</code> is only for older 32-bit tablets), or Obtainium, for updates; Windows the <code>windows-x64</code> <code>.msi</code> installer or portable <code>.zip</code> (the <code>windows-arm64</code> ones are only for ARM laptops, such as Snapdragon ones: any other PC says "This app can't run on your PC"); Linux the <code>.AppImage</code>, the <code>.deb</code> or the <code>.tar.gz</code> (videos and PDFs there use the system's <code>ffmpeg</code> and <code>poppler-utils</code>); iPads the <code>ipados-unsigned.ipa</code>, with a sideloading tool (<a href="#installing-on-an-ipad">how</a>).</sub>
+  <sub>From <a href="https://github.com/bearcraft-studios/procraft/releases">Releases</a>: Android tablets take the <code>arm64.apk</code> (the <code>legacy-armeabi-v7a.apk</code> is only for older 32-bit tablets), or Obtainium, for updates; Windows the <code>windows-x64</code> <code>.msi</code> installer or portable <code>.zip</code> (the <code>windows-arm64</code> ones are only for ARM laptops, such as Snapdragon ones: any other PC says "This app can't run on your PC"); Linux the <code>.AppImage</code>, the <code>.deb</code> or the <code>.tar.gz</code> (videos and PDFs there use the system's <code>ffmpeg</code> and <code>poppler-utils</code>).</sub>
 </p>
 
 <p align="center">
@@ -129,7 +129,7 @@ Brushes come in from a file manager (open with ProCraft) or from the brush libra
 
 ## Planned features
 
-ProCraft is in beta, on Android tablets, on the desktop (Windows and Linux) and on the iPad.
+ProCraft is in beta, on Android tablets, on the desktop (Windows and Linux) and in the browser.
 
 | Area | Status |
 |---|---|
@@ -144,25 +144,12 @@ ProCraft is in beta, on Android tablets, on the desktop (Windows and Linux) and 
 | Gallery: stacks, new-canvas presets, import and share (PNG, JPEG, PSD, PDF, TIFF, GIF, MP4), time-lapse | 🚧 nearly done |
 | 3D painting: OBJ and USDZ models, texture sets, painting on the mesh, lights and environments | 🚧 |
 | Desktop: Windows and Linux, the same interface with a mouse, a pen tablet and keyboard shortcuts; an installer, an AppImage and a .deb | 🚧 beta |
-| iPad: the same app in SwiftUI over the shared engine, with the Apple Pencil's hover, squeeze and barrel roll; an unsigned .ipa to sideload | 🚧 beta |
 | Plugins: `.procraft-plugin` files you import in Prefs › Plugins, each off until you turn it on and gone without a trace when you turn it off. Filters (a few lines of WGSL, under Adjustments) and sandboxed WebAssembly that changes how the app behaves, such as Interface, Touch offset and ColorDrop tools. How to write one: [docs/plugins.md](docs/plugins.md) | ✅ |
 | More for plugins: buttons that change the artwork (asking permission first), panels of their own, the colour picker drawn their way, kinds of artwork and of layer of their own, such as Vector layers | ✅ |
 | Brush engines in plugins: brush files another app's engine draws, drawn by a plugin as that app draws them, with a brush studio of its own, such as Krita brushes (Krita's pixel brush) | 🚧 |
 | Phones: ProCraft Pocket, the Pocket UI, in both downloads and switched in Prefs › Interface (alpha) | 🚧 |
 
 <sub>✅ works today · 🚧 in progress · ⬜ not started · 🚫 not planned</sub>
-
-<br>
-
-## Installing on an iPad
-
-Apps don't install on an iPad straight from the web, so the iPad app (`procraft-<version>-ipados-unsigned.ipa` from [Releases](https://github.com/bearcraft-studios/procraft/releases)) goes on with a sideloading tool, which signs it with your own Apple ID:
-
-* **AltStore** (with a Windows PC or a Mac): install AltServer on the computer and, through it, AltStore on the iPad, then in AltStore's My Apps tap **+** and pick the .ipa.
-* **SideStore** (no computer once it is set up): install it as its own guide says, then in its My Apps tap **+** and pick the .ipa.
-* **Sideloadly** (Windows or Mac): plug the iPad in, drop the .ipa on Sideloadly, enter your Apple ID and press Start.
-
-The first time, iPadOS asks you to trust your Apple ID (Settings › General › VPN & Device Management) and, from iPadOS 16, to turn on Developer Mode (Settings › Privacy & Security). With a free Apple ID an app signed this way runs for 7 days before it must be refreshed (AltStore and SideStore do that by themselves while the computer or the app is reachable), and only 3 such apps can be installed at once.
 
 <br>
 
@@ -173,7 +160,7 @@ The first time, iPadOS asks you to trust your Apple ID (Settings › General ›
 * Make sure you have at least 6 GB of free disk space
 * enter `android` and run `./gradlew assembleFullRelease -Pprocraft.abis=arm64-v8a` (`assemblePocketRelease` for ProCraft Pocket), or open that folder in Android Studio and press Run.
 * the desktop app: `cargo run --release -p procraft-desktop` from the repository's root; its installer and packages with `packaging/windows/package.ps1` (WiX v5) and `packaging/linux/package.sh` (nfpm, appimagetool).
-* the iPad app, on a Mac with Xcode and XcodeGen: `ios/build-ipa.sh` makes the unsigned .ipa.
+* the browser app: `npm run build` from the repository's root writes it into `dist/`, which is what the publish serves.
 
 Build time dependencies:
 
@@ -197,10 +184,15 @@ Build time dependencies:
 | `crates/core` | what both apps share above the renderer: the canvas session, every touch and gesture, the tools' state (adjustments, transform, selection, crop, Recolor) and which of them a button ends, the gallery, presets, gradients, time-lapse, the brush library's files, the layer menu, exports and their file names, and keyboard shortcuts; with the Android app's UniFFI bindings |
 | `android` | the Android app (Gradle) |
 | `desktop` | the desktop app (egui) for Windows and Linux |
-| `ios` | the iPad app (SwiftUI over `crates/core`) |
 | `packaging` | the desktop app's Windows installer and Linux packages, as the release workflow builds them |
+| `web` | ProCraft in the browser: `npm run build` writes it into `dist/`, which the publish serves |
 
 *Builds are only tested on Windows 11.*
+
+The browser app is published from `dist/`, not from the repository: the brushes and stock pictures
+alone come to hundreds of megabytes. `npm run build` copies into `dist/` only the app's page and its
+two files (`index.html`, `web/style.css` and `web/app.js`), so what is published is a few tens of
+kilobytes.
 
 ## Translations
 
@@ -219,8 +211,7 @@ The Android tablet and Pocket apps share their language list and honor Android's
 per-app language setting.
 
 Android generates its localized widget strings from `android/app/build.gradle.kts`.
-`ios/localize.sh` generates the system Settings, bundle, and widget strings for
-iPad. The pull request check flags new hardcoded text in app and plugin sources
+The pull request check flags new hardcoded text in app and plugin sources
 and checks the catalogs' placeholders. A message no catalog has yet shows in English;
 `python tools/check_i18n.py --catalog --complete` lists each one a catalog lacks.
 

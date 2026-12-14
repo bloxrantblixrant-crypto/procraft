@@ -1,0 +1,9 @@
+{
+  "name": "procraft-website",
+  "version": "0.0.1",
+  "private": true,
+  "description": "ProCraft in the browser: the painting app, built into dist/ and published from there",
+  "scripts": {
+    "build": "node web/build.mjs"
+  }
+}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>ProCraft</title>
+  <meta name="description" content="ProCraft in the browser: paint on a sheet with a finger or a pen, pressure and a soft brush, ink and an eraser, colours, undo, pinch to zoom, and the painting saved as a PNG.">
+  <meta name="theme-color" content="#0c0b0e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ProCraft">
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <div class="name">
+        <img src="icon.png" alt="" width="28" height="28">
+        <span>ProCraft</span>
+      </div>
+      <div class="tools" role="toolbar" aria-label="Tools">
+        <button class="tool" data-tool="soft" aria-pressed="true" title="Soft brush (B)" aria-label="Soft brush">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="16" r="3.2"/><path d="M10.4 13.6 18.5 4.6"/></svg>
+        </button>
+        <button class="tool" data-tool="ink" aria-pressed="false" title="Ink (I)" aria-label="Ink">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4c3.6 4.4 5.6 6.8 5.6 9.4a5.6 5.6 0 0 1-11.2 0c0-2.6 2-5 5.6-9.4z"/></svg>
+        </button>
+        <button class="tool" data-tool="eraser" aria-pressed="false" title="Eraser (E)" aria-label="Eraser">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.8 19.2 4 16.4a1.6 1.6 0 0 1 0-2.3l7.1-7.1a1.6 1.6 0 0 1 2.3 0l4 4a1.6 1.6 0 0 1 0 2.3l-5.2 5.2z"/><path d="M9.4 10.6 15 16.2"/><path d="M8 19.2h11"/></svg>
+        </button>
+        <span class="split"></span>
+        <button class="tool" data-action="undo" title="Undo (⌘Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5 4.5 9.5l5-5"/><path d="M4.5 9.5h9a6 6 0 0 1 0 12H8"/></svg>
+        </button>
+        <button class="tool" data-action="redo" title="Redo (⇧⌘Z)" aria-label="Redo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 14.5l5-5-5-5"/><path d="M19.5 9.5h-9a6 6 0 0 0 0 12H16"/></svg>
+        </button>
+        <button class="tool" data-action="save" title="Save as PNG (S)" aria-label="Save as PNG">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></svg>
+        </button>
+        <button class="tool" data-action="clear" title="Clear the canvas" aria-label="Clear">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l1 12.2h9L17.5 7"/></svg>
+        </button>
+        <button class="tool" data-action="fit" title="Fit to screen (F)" aria-label="Fit to screen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5V4h5.5"/><path d="M20 14.5V20h-5.5"/><path d="M20 9.5V4h-5.5"/><path d="M4 14.5V20h5.5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="artwork" aria-label="The painting"></canvas>
+      <p class="hint" id="hint">Draw with a finger or a pen · pinch to zoom</p>
+    </main>
+
+    <footer class="bar lower">
+      <button class="swatch" data-action="colour" title="Colour" aria-label="Colour">
+        <span id="swatch"></span>
+      </button>
+      <label class="slider">
+        <span class="row"><span>Size</span><output id="size-value" for="size">22</output></span>
+        <input id="size" type="range" min="1" max="160" step="1" value="22">
+      </label>
+      <label class="slider">
+        <span class="row"><span>Opacity</span><output id="opacity-value" for="opacity">100%</output></span>
+        <input id="opacity" type="range" min="1" max="100" step="1" value="100">
+      </label>
+    </footer>
+  </div>
+
+  <dialog id="colour-panel">
+    <canvas id="sv" width="320" height="240" aria-label="Saturation and brightness"></canvas>
+    <label class="hue">
+      <input id="hue" type="range" min="0" max="360" step="1" value="18" aria-label="Hue">
+    </label>
+    <div class="colour-row">
+      <input id="hex" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" aria-label="Hex colour" value="#141216">
+      <button class="done" data-action="close-colour">Done</button>
+    </div>
+    <div class="swatches" id="swatches" aria-label="Colours"></div>
+  </dialog>
+
+  <script src="web/app.js"></script>
+</body>
+</html>
