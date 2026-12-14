@@ -68,6 +68,42 @@ jobs:
             grep -E '^(error(\[[A-Z0-9]+\])?:|  --> )' "$RUNNER_TEMP/renderer.log" | head -400 || true
           fi
 
+  # the painting a page calls: the app's engine and renderer behind one module, built for the
+  # browser and bound to a page's calls (wasm-bindgen), ready for the page to load
+  page:
+    name: Page (WebAssembly module)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.129
+      - name: Build the painting for the browser
+        run: |
+          set -o pipefail
+          cargo build -p procraft-web --target wasm32-unknown-unknown --release 2>&1 | tee "$RUNNER_TEMP/page.log"
+      # (last, so that the job's log ends with the lines that stop it)
+      - name: What stops it
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/page.log" ]; then
+            grep -E '^(error(\[[A-Z0-9]+\])?:|  --> )' "$RUNNER_TEMP/page.log" | head -400 || true
+          fi
+      - name: Bind it to the page
+        run: |
+          wasm-bindgen --target web --out-dir "$RUNNER_TEMP/page" --out-name procraft \
+            target/wasm32-unknown-unknown/release/procraft_web.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: procraft-page
+          path: ${{ runner.temp }}/page
+          if-no-files-found: error
+
   app:
     name: App (WebAssembly)
     runs-on: ubuntu-24.04

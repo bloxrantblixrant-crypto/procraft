@@ -15,7 +15,7 @@ pub struct Page {
     /// What the surface offers, asked once (it lasts as long as the surface does).
     caps: wgpu::SurfaceCapabilities,
     /// The pixels the canvas fills, as last configured.
-    size: (u32, u32),
+    pub size: (u32, u32),
 }
 
 impl Page {

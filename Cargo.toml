@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/engine", "crates/gpu", "crates/core", "crates/craft-plugin-host", "android/bindgen", "desktop", "desktop/web-view"]
+members = ["crates/engine", "crates/gpu", "crates/core", "crates/craft-plugin-host", "android/bindgen", "desktop", "desktop/web-view", "crates/web"]
 # all but the web view library, which needs WebKitGTK's headers on Linux (libwebkit2gtk-4.1-dev)
 default-members = ["crates/engine", "crates/gpu", "crates/core", "crates/craft-plugin-host", "android/bindgen", "desktop"]
 
@@ -38,6 +38,8 @@ wgpu = { version = "30", default-features = false, features = ["std", "parking_l
 naga = { version = "30", default-features = false, features = ["wgsl-in"] }
 # the page's canvas, whose element the renderer's surface draws into (a browser only)
 web-sys = { version = "0.3", default-features = false, features = ["HtmlCanvasElement"] }
+# the painting a page calls: its methods, and the module a browser loads
+wasm-bindgen = "0.2"
 bytemuck = { version = "1", features = ["derive"] }
 pollster = "0.4"
 log = "0.4"

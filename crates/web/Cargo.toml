@@ -1,0 +1,20 @@
+[package]
+name = "procraft-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "ProCraft in a page: the app's engine and renderer, painting in the canvas a browser shows"
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+procraft-engine = { workspace = true }
+procraft-gpu = { workspace = true }
+wasm-bindgen = { workspace = true }
+web-sys = { workspace = true }
