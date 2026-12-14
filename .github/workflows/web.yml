@@ -56,5 +56,25 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - name: Build the renderer for the browser
-        continue-on-error: true
         run: cargo build -p procraft-gpu --target wasm32-unknown-unknown --release
+
+  app:
+    name: App (WebAssembly)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      # the desktop app's interface (winit, egui, rfd, the platform's pens, video and PDF): what it
+      # reaches for that a browser doesn't have, listed as the lines that stop it
+      - name: Build the app for the browser
+        continue-on-error: true
+        run: cargo build -p procraft-desktop --target wasm32-unknown-unknown --release 2>&1 | tee "$RUNNER_TEMP/app.log"
+      - name: What stops it
+        if: always()
+        run: |
+          echo "### The app, for the browser" >>"$GITHUB_STEP_SUMMARY"
+          grep -E '^error(\[|:)' "$RUNNER_TEMP/app.log" | sort -u | head -30 >>"$GITHUB_STEP_SUMMARY" || true
