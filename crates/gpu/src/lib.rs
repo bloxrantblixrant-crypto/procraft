@@ -15,6 +15,8 @@ mod float_reads;
 mod gles_shaders;
 mod jobs;
 mod kept;
+#[cfg(target_arch = "wasm32")]
+mod page;
 mod lighting;
 mod placed;
 mod scene;
@@ -997,6 +999,22 @@ impl Gpu {
         }))
         .map_err(|e| GpuError::Device(e.to_string()))?;
         log::info!("the GPU's device made in {} ms", made.elapsed().as_millis());
+        Ok(Gpu::assembled(instance, adapter, device, queue, within, old, stale, drawn))
+    }
+
+    /// The device, from `queue` made on `adapter` (from `instance`), as the app's: what it holds
+    /// to logged, its errors counted, its loss taken, and how the canvas's textures are made on it
+    /// (`stale`, `drawn`: see `stale.rs`). Held to `within` where given.
+    pub(crate) fn assembled(
+        instance: wgpu::Instance,
+        adapter: wgpu::Adapter,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        within: Option<wgpu::Limits>,
+        old: bool,
+        stale: bool,
+        drawn: bool,
+    ) -> Gpu {
         // what it holds to, for a report from a GPU that fails within them
         let l = device.limits();
         log::info!(
@@ -1055,7 +1073,7 @@ impl Gpu {
         for lack in gpu.lacks() {
             log::warn!("this GPU {lack}");
         }
-        Ok(gpu)
+        gpu
     }
 
     /// A buffer of `size` bytes or more to read pixels back through: one kept from an earlier

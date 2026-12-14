@@ -36,6 +36,8 @@ wgpu = { version = "30", default-features = false, features = ["std", "parking_l
 # desktop's wgpu has its reader come with wgpu-core, which a browser's wgpu doesn't bring, so the
 # renderer asks for it here (and every build reads them the same way).
 naga = { version = "30", default-features = false, features = ["wgsl-in"] }
+# the page's canvas, whose element the renderer's surface draws into (a browser only)
+web-sys = { version = "0.3", default-features = false, features = ["HtmlCanvasElement"] }
 bytemuck = { version = "1", features = ["derive"] }
 pollster = "0.4"
 log = "0.4"

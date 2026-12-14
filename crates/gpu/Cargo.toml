@@ -38,3 +38,4 @@ wgpu = { workspace = true, features = ["metal"] }
 # WebGPU in a browser (the renderer in a page, over the canvas the page draws it into)
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wgpu = { workspace = true, features = ["webgpu"] }
+web-sys = { workspace = true }
