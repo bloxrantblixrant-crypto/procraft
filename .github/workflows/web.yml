@@ -1,10 +1,10 @@
 name: Web
 
 # ProCraft's own engine (`crates/engine`: documents, brushes and stroke geometry, no GPU and no
-# platform code) built for the browser, as WebAssembly. It is the first piece of the app in a page:
-# the engine that paints, before the canvas around it and the interface over it. Each push to main
-# and each manual run builds it, so its compiling for the browser (or the lines that stop it) are
-# here, not guessed.
+# platform code) and renderer (`crates/gpu`: wgpu, over WebGPU in a page) built for the browser, as
+# WebAssembly. The two are the app's heart; the canvas and the interface over them come next. Each
+# push to main and each manual run builds them, so what compiles for the browser (or the lines that
+# stop it) are here, not guessed.
 
 on:
   push:
@@ -44,3 +44,17 @@ jobs:
           name: procraft-engine-wasm
           path: target/wasm32-unknown-unknown/release/libprocraft_engine.rlib
           if-no-files-found: error
+
+  renderer:
+    name: Renderer (WebAssembly)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the renderer for the browser
+        continue-on-error: true
+        run: cargo build -p procraft-gpu --target wasm32-unknown-unknown --release
