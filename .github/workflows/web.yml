@@ -1,0 +1,46 @@
+name: Web
+
+# ProCraft's own engine (`crates/engine`: documents, brushes and stroke geometry, no GPU and no
+# platform code) built for the browser, as WebAssembly. It is the first piece of the app in a page:
+# the engine that paints, before the canvas around it and the interface over it. Each push to main
+# and each manual run builds it, so its compiling for the browser (or the lines that stop it) are
+# here, not guessed.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_VERSION: "1.99.0"
+
+jobs:
+  engine:
+    name: Engine (WebAssembly)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the engine for the browser
+        run: cargo build -p procraft-engine --target wasm32-unknown-unknown --release
+      - name: What it comes to
+        run: |
+          size=$(stat -c %s target/wasm32-unknown-unknown/release/libprocraft_engine.rlib)
+          echo "The engine, built for the browser: $size bytes" >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: procraft-engine-wasm
+          path: target/wasm32-unknown-unknown/release/libprocraft_engine.rlib
+          if-no-files-found: error
