@@ -3987,22 +3987,32 @@ type PackLot = (Vec<(wgpu::Texture, IRect)>, mpsc::Sender<Vec<Option<Vec<u8>>>>)
 const PACK_BAND: usize = 2 << 20;
 
 /// The thread the history's pixels are packed on, lot after lot, ending once the canvas lets go of
-/// where it sends them (see [`pack_region`]). None if it couldn't be made.
+/// where it sends them (see [`pack_region`]). None if it couldn't be made: in a browser, which has
+/// no threads (and whose textures can't cross one), the history keeps its pixels where they are.
 fn packer(gpu: &Gpu) -> Option<mpsc::Sender<PackLot>> {
-    let (send, lots) = mpsc::channel::<PackLot>();
-    let gpu = gpu.clone();
-    let made = std::thread::Builder::new().name("history".into()).spawn(move || {
-        let mut band = None;
-        while let Ok((regions, back)) = lots.recv() {
-            let packed = regions.iter().map(|(texture, rect)| pack_region(&gpu, &mut band, texture, *rect)).collect();
-            let _ = back.send(packed);
-        }
-    });
-    match made {
-        Ok(_) => Some(send),
-        Err(e) => {
-            log::warn!("the history's pixels can't be packed: {e}");
-            None
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = gpu;
+        log::info!("the history's pixels are kept on the GPU: a browser has no thread to pack them on");
+        None
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let (send, lots) = mpsc::channel::<PackLot>();
+        let gpu = gpu.clone();
+        let made = std::thread::Builder::new().name("history".into()).spawn(move || {
+            let mut band = None;
+            while let Ok((regions, back)) = lots.recv() {
+                let packed = regions.iter().map(|(texture, rect)| pack_region(&gpu, &mut band, texture, *rect)).collect();
+                let _ = back.send(packed);
+            }
+        });
+        match made {
+            Ok(_) => Some(send),
+            Err(e) => {
+                log::warn!("the history's pixels can't be packed: {e}");
+                None
+            }
         }
     }
 }
