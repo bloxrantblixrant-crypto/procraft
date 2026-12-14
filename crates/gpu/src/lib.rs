@@ -30,6 +30,8 @@ mod spirv_shapes;
 mod stale;
 
 pub use filter_times::take_filter_times;
+#[cfg(target_arch = "wasm32")]
+pub use page::Page;
 #[doc(hidden)]
 pub use slow_model::{SlowModel, model_slow};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
