@@ -11,7 +11,7 @@
 //! worst could take too long.
 
 use std::borrow::Cow;
-use std::sync::{Arc, mpsc};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::plugin_filter::{BIG_STACK, COMPILE_LIMIT, FilterCode, PICTURE, PICTURE_6, PICTURE_PLACES, read_kind};
@@ -106,14 +106,9 @@ pub enum PictureStop {
 impl Gpu {
     /// Compiles `code` for this device, as [`Gpu::make_filter`] compiles a filter.
     pub fn make_picture(&self, code: PictureCode) -> Result<Arc<PictureProgram>, GpuError> {
-        let (done, came) = mpsc::channel();
         let gpu = self.clone();
-        let started =
-            std::thread::Builder::new().name("plugin picture".into()).stack_size(BIG_STACK).spawn(move || {
-                let _ = done.send(gpu.picture_pipelines(code));
-            });
-        started.map_err(|e| GpuError::Failed(e.to_string()))?;
-        came.recv_timeout(COMPILE_LIMIT).map_err(|e| GpuError::Failed(format!("compiling a picture: {e}")))?
+        crate::jobs::waited("plugin picture", BIG_STACK, COMPILE_LIMIT, move || gpu.picture_pipelines(code))
+            .map_err(|e| GpuError::Failed(format!("compiling a picture: {e}")))?
     }
 
     fn picture_pipelines(&self, code: PictureCode) -> Result<Arc<PictureProgram>, GpuError> {

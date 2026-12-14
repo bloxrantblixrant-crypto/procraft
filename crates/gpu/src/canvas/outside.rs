@@ -325,7 +325,13 @@ impl Canvas {
             let tiles: Vec<_> = tiles.into_iter().collect();
             let pending = Arc::new(Paint::pending(tiles.len()));
             let finish = Arc::clone(&pending);
+            // (a page has no thread to read the tiles back on, so none to keep ahead of: its channel
+            // holds them all until they are read)
+            #[cfg(not(target_arch = "wasm32"))]
             let (send, receive) = mpsc::sync_channel(4);
+            #[cfg(target_arch = "wasm32")]
+            let (send, receive) = mpsc::channel();
+            #[cfg(not(target_arch = "wasm32"))]
             std::thread::Builder::new()
                 .name("off-canvas paint".into())
                 .spawn(move || {
@@ -385,6 +391,15 @@ impl Canvas {
                 send.send((batch.to_vec(), start_reading(gpu, &target, side, rows)))
                     .map_err(|e| GpuError::Failed(e.to_string()))?;
             }
+            #[cfg(target_arch = "wasm32")]
+            {
+                // read here, once they are all drawn: a page has no thread to read them on
+                let packed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    collect_tiles(kept, canvas, receive.try_iter())
+                }))
+                .unwrap_or_else(|_| Err(GpuError::Failed("reading off-canvas paint back stopped".into())));
+                finish.finish(packed.map_err(|e| e.to_string()));
+            }
             changed.push((t.layer, Some(pending)));
         }
         self.outside_changed = changed;
@@ -395,7 +410,7 @@ impl Canvas {
 fn collect_tiles(
     mut kept: Tiles,
     canvas: IRect,
-    pending: mpsc::Receiver<(Vec<At>, Readback)>,
+    pending: impl IntoIterator<Item = (Vec<At>, Readback)>,
 ) -> Result<Tiles, GpuError> {
     for (batch, read) in pending {
         let rgba = read.pixels()?;

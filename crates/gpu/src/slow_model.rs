@@ -8,6 +8,7 @@
 //! queue fills.
 
 use std::collections::VecDeque;
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -40,15 +41,28 @@ struct Modelled {
 }
 
 /// The devices modelled, and whether any is (looked at first, so the rest cost nothing).
+///
+/// A page models no device: its one thread is the app's, and a static is every thread's to reach,
+/// which a browser's devices can't be (see [`model_slow`]).
+#[cfg(not(target_arch = "wasm32"))]
 static MODELLED: Mutex<Vec<(wgpu::Device, Arc<Mutex<Modelled>>)>> = Mutex::new(Vec::new());
+#[cfg(not(target_arch = "wasm32"))]
 static ANY: AtomicBool = AtomicBool::new(false);
 
 fn of(device: &wgpu::Device) -> Option<Arc<Mutex<Modelled>>> {
-    if !ANY.load(Ordering::Relaxed) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = device;
         return None;
     }
-    let all = MODELLED.lock().unwrap_or_else(PoisonError::into_inner);
-    all.iter().find(|(d, _)| d == device).map(|(_, m)| Arc::clone(m))
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if !ANY.load(Ordering::Relaxed) {
+            return None;
+        }
+        let all = MODELLED.lock().unwrap_or_else(PoisonError::into_inner);
+        all.iter().find(|(d, _)| d == device).map(|(_, m)| Arc::clone(m))
+    }
 }
 
 fn lock(m: &Mutex<Modelled>) -> std::sync::MutexGuard<'_, Modelled> {
@@ -63,13 +77,21 @@ fn number(index: &wgpu::SubmissionIndex) -> Option<u64> {
 
 /// Models `device` as a GPU as slow as `model` says from now on (none: as it is).
 pub fn model_slow(device: &wgpu::Device, model: Option<SlowModel>) {
-    let mut all = MODELLED.lock().unwrap_or_else(PoisonError::into_inner);
-    all.retain(|(d, _)| d != device);
-    if let Some(model) = model {
-        let m = Modelled { model, pending_ms: 0.0, busy_until: Instant::now(), ends: VecDeque::new() };
-        all.push((device.clone(), Arc::new(Mutex::new(m))));
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (device, model);
+        log::info!("a browser's GPU isn't modelled: it draws as fast as it does");
     }
-    ANY.store(!all.is_empty(), Ordering::Relaxed);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut all = MODELLED.lock().unwrap_or_else(PoisonError::into_inner);
+        all.retain(|(d, _)| d != device);
+        if let Some(model) = model {
+            let m = Modelled { model, pending_ms: 0.0, busy_until: Instant::now(), ends: VecDeque::new() };
+            all.push((device.clone(), Arc::new(Mutex::new(m))));
+        }
+        ANY.store(!all.is_empty(), Ordering::Relaxed);
+    }
 }
 
 /// A render about to be sent laid `in_place` and `dry` work of strokes' stamps (`shown`: it showed

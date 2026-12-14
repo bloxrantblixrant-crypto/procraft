@@ -13,6 +13,7 @@ mod float_reads;
 // (naga's GLSL writer comes with the OpenGL backend, which Apple's systems go without)
 #[cfg(all(test, not(target_vendor = "apple")))]
 mod gles_shaders;
+mod jobs;
 mod kept;
 mod lighting;
 mod placed;

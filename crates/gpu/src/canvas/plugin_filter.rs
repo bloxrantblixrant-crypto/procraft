@@ -23,7 +23,7 @@
 
 use std::borrow::Cow;
 use std::collections::HashSet;
-use std::sync::{Arc, mpsc};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use wgpu::naga::{self, Arena, BinaryOperator, Block, Expression, Function, Handle, Literal, Module, Span, Statement};
@@ -180,8 +180,17 @@ impl FilterCode {
 
 /// `work` on a stack that parsing or compiling what a file holds can't run out of: a stack
 /// overflow would end the process with nothing to catch. None if it panicked.
+#[cfg(not(target_arch = "wasm32"))]
 fn on_a_big_stack<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     std::thread::Builder::new().name("plugin filter".into()).stack_size(BIG_STACK).spawn(work).ok()?.join().ok()
+}
+
+/// `work` on a stack of its own as [`on_a_big_stack`] does, where the page has none to give it (its
+/// one thread is the app's, and a thread of its own there can hold nothing of the GPU): done here,
+/// and unwound if it panicked as another thread's panic would be. None if it panicked.
+#[cfg(target_arch = "wasm32")]
+fn on_a_big_stack<T>(work: impl FnOnce() -> T) -> Option<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).ok()
 }
 
 /// Reads `text`, a filter's code, for a filter whose controls are `keys`, in the manifest's order.
@@ -623,13 +632,9 @@ impl Gpu {
     /// the file holds, and waited for only so long. Its errors come back here, not to the device's
     /// count. What a driver does on it nothing can catch: see the core's record of it.
     pub fn make_filter(&self, code: FilterCode) -> Result<Arc<FilterProgram>, GpuError> {
-        let (done, came) = mpsc::channel();
         let gpu = self.clone();
-        let started = std::thread::Builder::new().name("plugin filter".into()).stack_size(BIG_STACK).spawn(move || {
-            let _ = done.send(gpu.filter_pipelines(code));
-        });
-        started.map_err(|e| GpuError::Failed(e.to_string()))?;
-        came.recv_timeout(COMPILE_LIMIT).map_err(|e| GpuError::Failed(format!("compiling a filter: {e}")))?
+        crate::jobs::waited("plugin filter", BIG_STACK, COMPILE_LIMIT, move || gpu.filter_pipelines(code))
+            .map_err(|e| GpuError::Failed(format!("compiling a filter: {e}")))?
     }
 
     fn filter_pipelines(&self, code: FilterCode) -> Result<Arc<FilterProgram>, GpuError> {

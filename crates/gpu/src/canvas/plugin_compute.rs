@@ -101,14 +101,9 @@ impl Gpu {
         if !self.computes() {
             return Err(GpuError::Failed("this GPU runs no compute code".to_owned()));
         }
-        let (done, came) = mpsc::channel();
         let gpu = self.clone();
-        let started =
-            std::thread::Builder::new().name("plugin compute".into()).stack_size(BIG_STACK).spawn(move || {
-                let _ = done.send(gpu.compute_pipeline(code));
-            });
-        started.map_err(|e| GpuError::Failed(e.to_string()))?;
-        came.recv_timeout(COMPILE_LIMIT).map_err(|e| GpuError::Failed(format!("compiling compute code: {e}")))?
+        crate::jobs::waited("plugin compute", BIG_STACK, COMPILE_LIMIT, move || gpu.compute_pipeline(code))
+            .map_err(|e| GpuError::Failed(format!("compiling compute code: {e}")))?
     }
 
     fn compute_pipeline(&self, code: ComputeCode) -> Result<Arc<ComputeProgram>, GpuError> {
