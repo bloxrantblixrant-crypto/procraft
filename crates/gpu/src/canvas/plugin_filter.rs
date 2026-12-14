@@ -26,7 +26,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use wgpu::naga::{self, Arena, BinaryOperator, Block, Expression, Function, Handle, Literal, Module, Span, Statement};
+use naga::{self, Arena, BinaryOperator, Block, Expression, Function, Handle, Literal, Module, Span, Statement};
 
 use super::{
     Canvas, FilterUniform, LAYER_FORMAT, Op, UniformData, blended_pipeline, copy_at, extent, render_pass, texture,

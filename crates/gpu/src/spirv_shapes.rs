@@ -18,8 +18,6 @@
 
 use std::collections::{HashMap, HashSet};
 
-use wgpu::naga;
-
 use crate::gles_shaders::SHADERS;
 
 // the SPIR-V instructions looked at, by number

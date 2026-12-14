@@ -32,6 +32,10 @@ too_many_arguments = "allow"
 procraft-engine = { path = "crates/engine" }
 procraft-gpu = { path = "crates/gpu" }
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "dx12", "wgsl", "naga-ir"] }
+# the shaders a plugin writes: naga reads their WGSL, and wgpu builds them into pipelines. The
+# desktop's wgpu has its reader come with wgpu-core, which a browser's wgpu doesn't bring, so the
+# renderer asks for it here (and every build reads them the same way).
+naga = { version = "30", default-features = false, features = ["wgsl-in"] }
 bytemuck = { version = "1", features = ["derive"] }
 pollster = "0.4"
 log = "0.4"

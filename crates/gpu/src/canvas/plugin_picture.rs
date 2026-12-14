@@ -57,7 +57,7 @@ pub struct PictureCode {
 impl PictureCode {
     /// The module as read, for a test to translate.
     #[cfg(test)]
-    pub(crate) fn module(&self) -> &wgpu::naga::Module {
+    pub(crate) fn module(&self) -> &naga::Module {
         self.code.module()
     }
 

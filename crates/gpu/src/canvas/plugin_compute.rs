@@ -46,7 +46,7 @@ pub(super) const COMPUTE: Kind = Kind {
 
 /// Compute code read and checked: nothing has run, and no GPU is needed.
 pub struct ComputeCode {
-    module: wgpu::naga::Module,
+    module: naga::Module,
     worst: u64,
 }
 
