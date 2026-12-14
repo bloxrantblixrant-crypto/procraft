@@ -25,7 +25,10 @@ impl Page {
         let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
         desc.backends = wgpu::Backends::BROWSER_WEBGPU;
         let instance = wgpu::Instance::new(desc);
-        let surface = instance.create_surface(canvas).map_err(|e| GpuError::Surface(e.to_string()))?;
+        // (the canvas itself: wgpu's surface over it holds nothing of the page's window handles)
+        let surface = instance
+            .create_surface(wgpu::SurfaceTarget::Canvas(canvas))
+            .map_err(|e| GpuError::Surface(e.to_string()))?;
         // (the GPU the browser offers that can show on the canvas: one there, so nothing to choose)
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
