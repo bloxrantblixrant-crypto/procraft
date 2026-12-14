@@ -161,6 +161,7 @@ ProCraft is in beta, on Android tablets, on the desktop (Windows and Linux) and 
 * enter `android` and run `./gradlew assembleFullRelease -Pprocraft.abis=arm64-v8a` (`assemblePocketRelease` for ProCraft Pocket), or open that folder in Android Studio and press Run.
 * the desktop app: `cargo run --release -p procraft-desktop` from the repository's root; its installer and packages with `packaging/windows/package.ps1` (WiX v5) and `packaging/linux/package.sh` (nfpm, appimagetool).
 * the browser app: `npm run build` from the repository's root writes it into `dist/`, which is what the publish serves.
+* the bundled brushes' previews (a 58 MB zip, not in the repository): `cargo run -p procraft-core --example stock_quick_looks -- assets/brushes/quick-look.zip`. A release makes them (the release workflow's `stock-quick-looks` job) and puts them in `assets/brushes` before every build; without the zip a build has no previews.
 
 Build time dependencies:
 

@@ -13,11 +13,14 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = dirname(here)
 const dist = join(root, 'dist')
 
+// The page, its icon and its two files, and the app's own type (the ones the page reaches).
 const FILES = [
   ['index.html', 'index.html'],
+  ['icon.png', 'icon.png'],
   ['web/style.css', 'web/style.css'],
   ['web/app.js', 'web/app.js'],
-  ['assets/app-icon/procraft-256.png', 'icon.png'],
+  ['android/assets/fonts/Inter-Regular.ttf', 'android/assets/fonts/Inter-Regular.ttf'],
+  ['android/assets/fonts/Inter-SemiBold.ttf', 'android/assets/fonts/Inter-SemiBold.ttf'],
 ]
 
 await rm(dist, { recursive: true, force: true })

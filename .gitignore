@@ -3,6 +3,11 @@
 /node_modules/
 **/*.rs.bk
 
+# the bundled brushes' previews, a 58 MB zip the build makes (crates/core/build.rs): the release
+# workflow's stock-quick-looks job, or `cargo run -p procraft-core --example stock_quick_looks --`
+# `assets/brushes/quick-look.zip` for a build on this computer
+/assets/brushes/quick-look.zip
+
 # JVM crash reports
 hs_err_pid*.log
 replay_pid*.log
